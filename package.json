@@ -4,10 +4,20 @@
   "description": "Bash-style !! expansion of the previous prompt for the Pi coding agent",
   "type": "module",
   "license": "MIT",
-  "keywords": ["pi-package"],
-  "files": ["index.ts", "expand.ts", "README.md", "LICENSE"],
+  "keywords": [
+    "pi-package"
+  ],
+  "files": [
+    "index.ts",
+    "expand.ts",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "pi": {
-    "extensions": ["./index.ts"]
+    "extensions": [
+      "./index.ts"
+    ]
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*"

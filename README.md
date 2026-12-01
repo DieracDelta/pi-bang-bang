@@ -51,10 +51,11 @@ never expanded.
 ## Install
 
 ```sh
-pi install git:forgejo.desktop.restivo.me/jrestivo/pi-bang-bang
+pi install npm:pi-bang-bang
 ```
 
-or point Pi at `index.ts` from `~/.pi/agent/extensions/`, then `/reload`.
+then `/reload` in running sessions. If you use pi-vim-keys or another
+extension that replaces the editor, see [Other editors](#other-editors).
 
 ## Tests
 
