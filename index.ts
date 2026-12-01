@@ -1,47 +1,48 @@
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { CustomEditor, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { type ExpandableEditor, expandAsYouType, expandBangBang, lastUserPrompt } from "./expand.ts";
 
-type BranchEntry = ReturnType<ExtensionContext["sessionManager"]["getBranch"]>[number];
+export { type ExpandableEditor, expandAsYouType, expandBangBang, lastUserPrompt };
 
-const BANG_BANG = /\\!!|!!/g;
-
-/**
- * Replace every `!!` in `text` with `previous`, and every `\!!` with a literal
- * `!!`. Returns `undefined` when an unescaped `!!` needs a previous prompt and
- * there is none (bash's "event not found").
- */
-export function expandBangBang(text: string, previous: string | undefined): string | undefined {
-	let missing = false;
-	const expanded = text.replace(BANG_BANG, (match) => {
-		if (match !== "!!") return "!!";
-		if (previous === undefined) missing = true;
-		return previous ?? match;
-	});
-	return missing ? undefined : expanded;
-}
-
-/** Text of the most recent user message on the current session branch. */
-export function lastUserPrompt(branch: readonly BranchEntry[]): string | undefined {
-	for (let i = branch.length - 1; i >= 0; i--) {
-		const entry = branch[i];
-		if (entry.type !== "message" || entry.message.role !== "user") continue;
-		const { content } = entry.message;
-		const text =
-			typeof content === "string"
-				? content
-				: content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
-		// An image-only message has nothing to repeat; treat it like no event.
-		return text === "" ? undefined : text;
-	}
-	return undefined;
-}
+type EditorFactory = NonNullable<ReturnType<ExtensionContext["ui"]["getEditorComponent"]>>;
 
 /** Bash-style `!!` history expansion for Pi prompts. */
 export default function (pi: ExtensionAPI) {
+	let typedInEditor = false;
+	let installed: { factory: EditorFactory; wrapped: EditorFactory | undefined } | undefined;
+
+	pi.on("session_start", (_event, ctx) => {
+		if (ctx.mode !== "tui") return;
+		typedInEditor = false;
+
+		// Wrap whatever editor is installed (Vim, Atuin, ...): load this extension
+		// after the ones that replace the editor.
+		// A later session_start that finds our own factory must not wrap it again.
+		const current = ctx.ui.getEditorComponent();
+		const previous = current !== undefined && current === installed?.factory ? installed.wrapped : current;
+		const factory: EditorFactory = (tui, theme, keybindings) => {
+			const editor = previous?.(tui, theme, keybindings) ?? new CustomEditor(tui, theme, keybindings);
+			const handleInput = editor.handleInput.bind(editor);
+			editor.handleInput = (data: string) => {
+				typedInEditor = true;
+				handleInput(data);
+			};
+			expandAsYouType(editor as ExpandableEditor, {
+				previous: () => lastUserPrompt(ctx.sessionManager.getBranch()),
+				onMissing: () => ctx.ui.notify("!!: no previous prompt in this session", "warning"),
+			});
+			return editor;
+		};
+		installed = { factory, wrapped: previous };
+		ctx.ui.setEditorComponent(factory);
+	});
+
 	pi.on("input", (event, ctx) => {
+		// Typed prompts were already expanded in the editor: send what was shown.
 		// Messages injected by other extensions are not typed by the user.
-		if (event.source === "extension" || !event.text.includes("!!")) {
+		if ((event.source === "interactive" && typedInEditor) || event.source === "extension") {
 			return { action: "continue" };
 		}
+		if (!event.text.includes("!!")) return { action: "continue" };
 
 		const expanded = expandBangBang(event.text, lastUserPrompt(ctx.sessionManager.getBranch()));
 		if (expanded === undefined) {

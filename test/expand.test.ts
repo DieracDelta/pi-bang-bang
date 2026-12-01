@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { expandBangBang, lastUserPrompt } from "../index.ts";
+import { expandBangBang, lastUserPrompt } from "../expand.ts";
 
 const previous = "list the files";
 
