@@ -1,6 +1,6 @@
 {
   "name": "pi-bang-bang",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Bash-style !! expansion of the previous prompt for the Pi coding agent",
   "type": "module",
   "license": "MIT",
@@ -24,5 +24,13 @@
   },
   "scripts": {
     "test": "node --test test/*.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DieracDelta/pi-bang-bang.git"
+  },
+  "homepage": "https://github.com/DieracDelta/pi-bang-bang#readme",
+  "bugs": {
+    "url": "https://github.com/DieracDelta/pi-bang-bang/issues"
   }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1] - 2026-12-02
+
+- Package metadata links to the source on GitHub. No code changes.
+
 ## [0.2.0] - 2026-12-01
 
 - `!!` expands in the editor as it is typed, at the cursor, so the editor
